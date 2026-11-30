@@ -42,7 +42,7 @@ face_id_demo/
 │   └── db_editor.py            # CLI tool to rename/inspect the vector DB
 │
 ├── models/
-│   ├── embedding_model.py      # FaceEmbeddingModel (Swin-T + optional projection head)
+│   ├── embedding_model.py      # FaceEmbeddingModel (MobileNet v3 + optional projection head)
 │   └── detector.py             # FaceDetector (YOLOv8 wrapper)
 │
 ├── training/
@@ -89,7 +89,7 @@ pip install -r requirements.txt
 ```
 face_id_demo/
 ├── models/
-│   └── swin_t_VGGFace2_train_pre_train.pth   ← trained embedding model
+│   └── mobilenet_v3_VGGFace2_train_pre_train.pth   ← trained embedding model
 └── best26_v19s_0_7.pt                          ← YOLOv26 face detector
 ```
 
@@ -109,9 +109,9 @@ Open **http://localhost:8080/ui** — log in with `admin1` / `password`.
 
 | Setting | Default | Description |
 |---|---|---|
-| `MODEL_NAME` | `swin_t_VGGFace2_train_pre_train` | Stem for weights and DB filenames |
+| `MODEL_NAME` | `mobilenet_v3_VGGFace2_train_pre_train` | Stem for weights and DB filenames |
 | `YOLO_MODEL_PATH` | `best26_v19s_0_7.pt` | YOLO face detector weights |
-| `EMBEDDING_DIM` | `768` | `768` = raw Swin-T output; any other value adds a projection MLP (requires retraining) |
+| `EMBEDDING_DIM` | `768` | `768` = raw MobileNet v3 output; any other value adds a projection MLP (requires retraining) |
 | `SIMILARITY_THRESHOLD` | `0.5` | Default cosine similarity cutoff, overridable per camera at runtime |
 | `MARGIN` | `0.3` | Triplet loss margin |
 | `DEVICE` | `None` | `None` = auto-detect CUDA. Set `"cpu"` or `"cuda:0"` to override |
@@ -249,7 +249,7 @@ POST /users/me/password                   Change own password
 
 1. **Capture** — two threads per camera: one drains the OpenCV buffer via `grab()`, the other runs ML on the latest frame (stale frames are dropped, not queued)
 2. **Detection** — YOLOv8 finds face bounding boxes in the (optionally downscaled) frame
-3. **Embedding** — each crop is submitted to `SharedBatchEmbedder`, which collects all crops from all cameras for 8 ms and runs a single batched GPU forward pass through the Swin-T backbone → L2-normalised vector
+3. **Embedding** — each crop is submitted to `SharedBatchEmbedder`, which collects all crops from all cameras for 8 ms and runs a single batched GPU forward pass through the MobileNet v3 backbone → L2-normalised vector
 4. **Search** — FAISS HNSW nearest-neighbour search over the registered embeddings
 5. **Aggregation** — for each candidate user, the mean of their top-K matching embeddings is taken
 6. **Threshold** — if best score ≥ `similarity_threshold`, the face is labelled; otherwise "Unknown"
